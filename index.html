@@ -3628,7 +3628,7 @@ function ledCard(t) {
   const m = txMeta(t), isCat = ['income', 'expense', 'refund', 'autocharge', 'cardcharge'].includes(t.type) && !t.toAcc;
   const note = t.notes || (t.type === 'loanpay' ? loanNote(t) : '');
   const meta = isCat ? txCatText(t) : m.label;
-  return `<div class="lx-card lx-one${sel}" ${ledAct(t)}>${ledCheck(t)}${iconBox(m.icon, m.color)}<div class="lx-main"><div class="lx-title">${esc(t.title)}${ledBadges(t)}</div><div class="lx-sub">${esc(meta)}</div>${ledAccLine(t, when)}${ledChips(t)}${note ? `<div class="lx-sub lx-clip">${esc(note)}</div>` : ''}</div><div class="lx-amt">${txAmountHTML(t)}</div></div>`;
+  return `<div class="lx-card lx-one${sel}" ${ledAct(t)}>${ledCheck(t)}${iconBox(m.icon, m.color)}<div class="lx-main"><div class="lx-title">${esc(t.title)}${ledBadges(t)}</div><div class="lx-sub lx-clip">${esc(meta)}</div>${ledAccLine(t, when)}${ledChips(t)}${note ? `<div class="lx-sub lx-clip">${esc(note)}</div>` : ''}</div><div class="lx-amt">${txAmountHTML(t)}</div></div>`;
 }
 /* Same counting rules as the page header "In / Out" */
 function ledTotals(rows) {
