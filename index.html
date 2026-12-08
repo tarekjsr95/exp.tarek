@@ -251,6 +251,22 @@ input[type=color]{padding:2px;height:40px;cursor:pointer}
 .qa-chip .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .qa-chip .ar{font-size:10px;opacity:.55;flex:none}
 .qa-chip select,.qa-chip input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0;background:transparent}
+/* account cards styled like bank cards */
+.ac-wrap{width:100%;max-width:360px;min-width:0;justify-self:center}
+.ac-face{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;gap:4px;box-sizing:border-box;width:100%;aspect-ratio:1.586;padding:14px 16px;border-radius:20px;color:#fff;background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 45%,#0B1020));box-shadow:0 14px 26px -16px var(--ac)}
+.ac-face::after{content:'';position:absolute;z-index:-1;right:-50px;top:-60px;width:200px;height:200px;border-radius:50%;border:30px solid rgba(255,255,255,.09)}
+.ac-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ac-name{min-width:0}
+.ac-name b,.ac-name small{display:block}
+.ac-name b{font-size:16px}
+.ac-face small{font-size:12px;opacity:.82}
+.ac-bal{font-size:24px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac-face .cc-chip{position:relative;right:auto;top:auto;margin:0;flex:none}
+.ac-flow{font-size:11.5px;opacity:.9;white-space:nowrap;overflow:hidden}
+.ac-acts{display:flex;align-items:center;gap:6px}
+.ac-face .ac-acts .btn,.ac-face .ac-acts .icon-btn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#fff;box-shadow:none}
+.ac-face .ac-acts .btn{justify-content:center;min-height:30px;padding-top:4px;padding-bottom:4px}
+.ac-face .ac-acts .icon-btn{width:32px;height:32px;min-width:32px}
 /* ledger cards */
 .lx-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
 .lx-sum>div{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 8px;min-width:0}
@@ -3880,7 +3896,8 @@ VIEWS.accounts = function () {
     const b = bals[a.id] || 0, mon = totals(monthStart(todayISO()), todayISO());
     const flowIn = sum(S.tx.filter(x => x.date >= monthStart(todayISO()) && fxAcc(x).some(([i, d]) => i === a.id && d > 0)), x => fxAcc(x).filter(([i]) => i === a.id).reduce((s, [, d]) => s + Math.max(0, d), 0));
     const flowOut = sum(S.tx.filter(x => x.date >= monthStart(todayISO()) && fxAcc(x).some(([i, d]) => i === a.id && d < 0)), x => fxAcc(x).filter(([i]) => i === a.id).reduce((s, [, d]) => s + Math.min(0, d), 0));
-    return `<div class="card pad hover acc-card" style="--kc:${a.color || 'var(--primary)'}"><div class="row" style="gap:12px">${iconBox(accIcon(a), a.color)}<div class="grow"><div class="trunc" style="font-weight:800">${esc(a.name)}</div><div class="tiny muted">${esc(ACC_TYPES[a.type][0])}${a.sub ? ' · ' + esc(a.sub) : ''}${a.recon ? ' · ✓ reconciled ' + fmtDate(a.recon.date, { day: '2-digit', month: 'short' }) : ''}</div></div><button class="icon-btn sm" data-act="reconAcc" data-id="${a.id}" aria-label="Reconcile" title="Reconcile with bank statement"><i data-lucide="scale"></i></button><button class="icon-btn sm" data-act="editAcc" data-id="${a.id}" aria-label="Edit"><i data-lucide="pencil"></i></button><button class="icon-btn sm danger" data-act="delAcc" data-id="${a.id}" aria-label="Delete"><i data-lucide="trash-2"></i></button></div><div style="position:relative"><div class="big num ${b < 0 ? 'neg' : ''}" style="margin:12px 0 4px">${fmt(b)}</div><span class="cc-chip sm" aria-hidden="true"></span></div><div class="row sb tiny"><span class="pos">▲ ${fmt(flowIn)} in</span><span class="neg">▼ ${fmt(-flowOut)} out</span><span class="muted">this month</span></div><div class="row" style="gap:6px;margin-top:12px"><button class="btn btn-sm grow" data-act="newTx" data-type="transfer" data-src="a:${a.id}">Transfer</button><button class="btn btn-sm grow" data-act="passbook" data-id="${a.id}">Passbook</button></div></div>`;
+    const btn = (act, icon, label, cls) => `<button class="icon-btn sm ${cls || ''}" data-act="${act}" data-id="${a.id}" aria-label="${label}" title="${label}"><i data-lucide="${icon}"></i></button>`;
+    return `<div class="ac-wrap"><div class="ac-face" style="--ac:${a.color || '#4F46E5'}"><div class="ac-row"><div class="ac-name"><b class="trunc">${esc(a.name)}</b><small class="trunc">${esc(ACC_TYPES[a.type][0])}${a.sub ? ' · ' + esc(a.sub) : ''}${a.recon ? ' · ✓ reconciled ' + fmtDate(a.recon.date, { day: '2-digit', month: 'short' }) : ''}</small></div><i data-lucide="${accIcon(a)}"></i></div><div class="ac-row"><div class="ac-row"><span class="cc-chip sm" aria-hidden="true"></span><i data-lucide="nfc"></i></div><div class="ac-acts">${btn('reconAcc', 'scale', 'Reconcile')}${btn('editAcc', 'pencil', 'Edit')}${btn('delAcc', 'trash-2', 'Delete')}</div></div><div><div class="ac-bal num">${b < 0 ? '-' : ''}${fmt(Math.abs(b))}</div></div><div class="ac-row ac-flow"><span>▲ ${fmt(flowIn)} in</span><span>▼ ${fmt(-flowOut)} out</span><span>this month</span></div><div class="ac-acts"><button class="btn btn-sm grow" data-act="newTx" data-type="transfer" data-src="a:${a.id}">Transfer</button><button class="btn btn-sm grow" data-act="passbook" data-id="${a.id}">Passbook</button></div></div></div>`;
   }).join('');
   return `<div class="sec-h"><div><h2 class="h-title">Accounts & Wallet Hub</h2><p class="h-sub">Total liquid balance <b class="num">${fmt(total)}</b> across ${S.accounts.length} accounts</p></div><div class="row wrap" style="gap:8px"><button class="btn" data-act="newTx" data-type="transfer"><i data-lucide="arrow-left-right"></i>Transfer funds</button><button class="btn" data-act="transferHist"><i data-lucide="history"></i>Transfer history</button><button class="btn btn-primary" data-act="addAcc"><i data-lucide="plus"></i>Add account</button></div></div>
   <div class="seg" style="margin-bottom:14px">${tabs.map(x => `<button class="${t === x[0] ? 'active' : ''}" data-act="accTab" data-t="${x[0]}">${x[1]}</button>`).join('')}</div>
