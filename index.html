@@ -253,9 +253,10 @@ input[type=color]{padding:2px;height:40px;cursor:pointer}
 .qa-chip select,.qa-chip input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0;background:transparent}
 /* ledger cards */
 .lx-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
-.lx-sum>div{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px;min-width:0}
+.lx-sum>div{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 8px;min-width:0}
 .lx-sum span{display:block;font-size:12px;color:var(--muted)}
-.lx-sum b{font-size:15px;overflow-wrap:anywhere}
+.lx-sum>div{container-type:inline-size}
+.lx-sum b{display:block;white-space:nowrap;font-size:min(15px,calc(160cqi / var(--len,10)))}
 .lx-day{display:flex;justify-content:space-between;align-items:center;margin:18px 4px 10px;font-size:14px;color:var(--muted)}
 .lx-day span{font-weight:700}
 .lx-list{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
@@ -3568,7 +3569,16 @@ function ledExpAmt(t) {
   if (ledIsSplit(t) && (L.cat || L.sub)) { const part = sum(ledSplitsShown(t), x => x.sp.amount); const iou = iouByTx()[t.id] || 0; return r2(part * (t.amount ? (t.amount - iou) / t.amount : 1)); }
   return a - (t.type === 'expense' ? (iouByTx()[t.id] || 0) : 0);
 }
+/* Period: running month by default */
+function ledPeriod() {
+  const L = ui.ledger; if (!L.period) L.period = 'month';
+  if (L.period === 'custom') return;
+  const d = L.period === 'last' ? addMonths(monthStart(todayISO()), -1) : todayISO();
+  L.from = L.period === 'all' ? '' : monthStart(d); L.to = L.period === 'all' ? '' : monthEnd(d);
+}
+A.ledPeriod = el => { ui.ledSavedId = ''; ui.ledger.period = el.dataset.p; ui.ledger.limit = 40; ui.ledger.sel = {}; render(true); };
 function ledgerFiltered() {
+  ledPeriod();
   const L = ui.ledger, q = L.q.trim().toLowerCase();
   let rows = S.tx.concat(autoRows()).filter(t => {
     if (L.type && t.type !== L.type) return false;
@@ -3673,15 +3683,16 @@ VIEWS.ledger = function () {
   const typeOpts = [{ v: '', t: 'All types' }, { v: 'expense', t: 'Expense' }, { v: 'income', t: 'Income' }, { v: 'transfer', t: 'Transfer' }, { v: 'behalf', t: 'On behalf' }, { v: 'refund', t: 'Refund' }, { v: 'cardpay', t: 'Card payment' }, { v: 'duepay', t: 'Shop due payment' }, { v: 'goaldep', t: 'Goal deposit' }, { v: 'loanpay', t: 'Loan installment' }, { v: 'depin', t: 'DPS / FDR deposit' }, { v: 'depint', t: 'Deposit interest' }, { v: 'depout', t: 'Deposit matured' }, { v: 'iou', t: 'IOU' }, { v: 'cardcharge', t: 'Card charges (VAT/fees)' }, { v: 'autocharge', t: 'Auto charges (interest/fees)' }, { v: 'splitrec', t: 'Split-bill receivables' }, { v: 'loanint', t: 'Loan interest (reference)' }, { v: 'recon', t: 'Reconcile adjustments' }];
   const tin = sum(rows.filter(t => t.type === 'income'), t => t.amount), tex = r2(sum(rows.filter(t => (t.type === 'expense' && !t.legacy && !t.toAcc) || t.type === 'autocharge' || t.type === 'cardcharge'), t => t.type === 'expense' ? ledExpAmt(t) : t.amount) - sum(rows.filter(t => t.type === 'refund'), t => t.amount) + sum(rows.filter(t => t.type === 'loanpay'), t => t.interest || 0));
   const tbl = shown.length ? `${ledPhone.matches ? ledList(rows, shown) : ledTable(shown)}${rows.length > shown.length ? `<div style="text-align:center;margin-top:12px"><button class="btn" data-act="moreRows">Show more (${rows.length - shown.length} left)</button></div>` : ''}` : emptyBox('No transactions match your filters', 'search-x');
-  const nF = ['cat', 'sub', 'acc', 'tag', 'shop', 'chan', 'from', 'to', 'min', 'max'].filter(k => L[k] !== '' && L[k] != null).length + (L.sort && L.sort !== 'date-desc' ? 1 : 0);
+  const nF = ['cat', 'sub', 'acc', 'tag', 'shop', 'chan', 'from', 'to', 'min', 'max'].filter(k => (L.period === 'custom' || (k !== 'from' && k !== 'to')) && L[k] !== '' && L[k] != null).length + (L.sort && L.sort !== 'date-desc' ? 1 : 0);
   return `<div class="lg-top"><div class="row sb" style="align-items:center;margin-bottom:14px"><div style="min-width:0"><h2 class="h-title">Ledger</h2><p class="h-sub">${rows.length} transactions</p></div><div class="row" style="gap:8px"><button class="icon-btn" data-act="quickAdd" aria-label="Quick add" title="Quick add"><i data-lucide="zap"></i></button><button class="icon-btn" ${ledPhone.matches ? '' : 'hidden'} data-act="ledSelMode" aria-label="Select" title="Select"><i data-lucide="list-checks"></i></button><button class="icon-btn" data-act="ledMenu" aria-label="More" title="Import / Export"><i data-lucide="more-vertical"></i></button></div></div>
   <div class="row" style="gap:10px;align-items:center"><label class="lg-search"><i data-lucide="search"></i><input type="search" placeholder="Search title, category, or note…" value="${esc(L.q)}" data-input="ledQ" aria-label="Search ledger"></label><button class="lg-fbtn ${nF ? 'on' : ''}" data-act="ledFilters" aria-label="Filters" title="Filters"><i data-lucide="sliders-horizontal"></i>${nF ? `<b class="lg-badge">${nF}</b>` : ''}</button></div>
   <div class="lg-row" style="margin-top:12px">${typeOpts.map(o => `<button type="button" class="lc ${L.type === o.v ? 'on' : ''}" data-act="ledSet" data-k="type" data-v="${esc(o.v)}">${o.v ? esc(o.t) : 'All'}</button>`).join('')}</div></div>
   ${(ledPhone.matches ? L.selMode : selIds.length) ? `<div class="card pad alert info" style="margin-bottom:12px;align-items:center;flex-wrap:wrap"><b>${selIds.length} selected</b><span class="grow"></span><button class="btn btn-sm" data-act="ledSelAll">Select all</button><button class="btn btn-sm" data-act="bulkCat"><i data-lucide="tag"></i>Categorize</button><button class="btn btn-sm btn-rose" data-act="bulkDel"><i data-lucide="trash-2"></i>Delete</button><button class="btn btn-sm" data-act="bulkClear">Clear</button></div>` : ''}
-  <div class="lx-sum">${[['Total In', fmt(tin), 'pos'], ['Total Out', fmt(tex), 'neg'], ['Net', (tin < tex ? '-' : '+') + fmt(Math.abs(r2(tin - tex))), tin < tex ? 'neg' : 'pos']].map(([k, v, c]) => `<div><span>${k}</span><b class="num ${c}">${v}</b></div>`).join('')}</div>
+  <div class="row wrap" style="gap:8px;margin-bottom:10px">${[['month', 'This month'], ['last', 'Last month'], ['all', 'All time']].map(([k, n]) => `<button class="btn btn-sm ${L.period === k ? 'btn-primary' : ''}" data-act="ledPeriod" data-p="${k}">${n}</button>`).join('')}</div>
+  <div class="lx-sum">${[['Total In', fmt(tin), 'pos'], ['Total Out', fmt(tex), 'neg'], ['Net', (tin < tex ? '-' : '+') + fmt(Math.abs(r2(tin - tex))), tin < tex ? 'neg' : 'pos']].map(([k, v, c]) => `<div><span>${k}</span><b class="num ${c}" style="${String(v).replace(/<[^>]*>/g, '').length > 10 ? '--len:' + String(v).replace(/<[^>]*>/g, '').length : ''}">${v}</b></div>`).join('')}</div>
   ${tbl}`;
 };
-CHG.ledF = el => { ui.ledger[el.dataset.k] = el.value; if (el.dataset.k === 'cat') { const c = S.categories.find(x => x.id === el.value); if (!c || !(c.subs || []).some(x => x.id === ui.ledger.sub)) ui.ledger.sub = ''; } ui.ledger.limit = 40; render(true); };
+CHG.ledF = el => { if (el.dataset.k === 'from' || el.dataset.k === 'to') ui.ledger.period = 'custom'; ui.ledger[el.dataset.k] = el.value; if (el.dataset.k === 'cat') { const c = S.categories.find(x => x.id === el.value); if (!c || !(c.subs || []).some(x => x.id === ui.ledger.sub)) ui.ledger.sub = ''; } ui.ledger.limit = 40; render(true); };
 const MORE_INFO = {
   dashboard: ['#4F46E5', 'Overview of balances, spending, budgets & goals'],
   accounts: ['#14B8A6', 'Bank accounts, mobile wallets, cash & balances'],
@@ -3754,9 +3765,9 @@ INPUT.ledQ = el => { clearTimeout(ledT); ledT = setTimeout(() => { ui.ledger.q =
 CHG.selTx = el => { ui.ledger.sel[el.dataset.id] = el.checked; render(true); };
 CHG.selAll = el => { ledgerFiltered().slice(0, ui.ledger.limit).forEach(t => { if (!t.auto) ui.ledger.sel[t.id] = el.checked; }); render(true); };
 A.moreRows = () => { ui.ledger.limit += 60; render(true); };
-A.ledReset = () => { ui.ledSavedId = ''; ui.ledger = Object.assign({}, ui.ledger, { q: '', type: '', cat: '', sub: '', acc: '', tag: '', shop: '', chan: '', from: '', to: '', min: '', max: '', sort: 'date-desc', limit: 40, sel: {} }); render(true); };
+A.ledReset = () => { ui.ledSavedId = ''; ui.ledger = Object.assign({}, ui.ledger, { period: 'month', q: '', type: '', cat: '', sub: '', acc: '', tag: '', shop: '', chan: '', from: '', to: '', min: '', max: '', sort: 'date-desc', limit: 40, sel: {} }); render(true); };
 const LED_KEYS = ['q', 'type', 'cat', 'sub', 'acc', 'tag', 'shop', 'chan', 'from', 'to', 'min', 'max', 'sort'];
-CHG.ledSaved = el => { const x = (S.settings.savedFilters || []).find(f => f.id === el.value); ui.ledSavedId = x ? x.id : ''; if (x) ui.ledger = Object.assign({}, ui.ledger, { q: '', type: '', cat: '', sub: '', acc: '', tag: '', shop: '', chan: '', from: '', to: '', min: '', max: '', sort: 'date-desc' }, x.f, { limit: 40, sel: {} }); render(true); };
+CHG.ledSaved = el => { const x = (S.settings.savedFilters || []).find(f => f.id === el.value); ui.ledSavedId = x ? x.id : ''; if (x) ui.ledger = Object.assign({}, ui.ledger, { q: '', type: '', cat: '', sub: '', acc: '', tag: '', shop: '', chan: '', from: '', to: '', min: '', max: '', sort: 'date-desc' }, x.f, { period: x.f.from || x.f.to ? 'custom' : 'all', limit: 40, sel: {} }); render(true); };
 A.ledSave = () => {
   const L = ui.ledger, f = {}; LED_KEYS.forEach(k => { f[k] = L[k]; });
   if (!LED_KEYS.some(k => k !== 'sort' && L[k]) && L.sort === 'date-desc') return toast('Set a search or filter first, then save it', 'err');
@@ -3802,7 +3813,7 @@ function gsRender(q) {
 A.gsearch = () => { openModal('Search everything', `<input class="inp" id="gsQ" type="search" placeholder="🔍 Search transactions, assets, loans, cards, bills…" data-input="gsQ" autocomplete="off" autofocus><div id="gsRes" style="margin-top:6px;max-height:62vh;overflow:auto"></div>`); gsRender(''); setTimeout(() => { const i = $('#gsQ'); if (i) i.focus(); }, 30); };
 INPUT.gsQ = el => gsRender(el.value);
 A.gsGo = el => { const d = el.dataset; closeModal(); if (d.k === 'tx') { A.viewTx({ dataset: { id: d.id } }); return; } if (d.tab) ui.debtTab = d.tab; if (d.cal) ui.calTab = d.cal; go(d.p); };
-A.gsLedger = () => { const q = ui.gsQ || ''; closeModal(); ui.ledSavedId = ''; ui.ledger = Object.assign({}, ui.ledger, { q, type: '', cat: '', sub: '', acc: '', tag: '', shop: '', from: '', to: '', min: '', max: '', limit: 40, sel: {} }); go('ledger'); };
+A.gsLedger = () => { const q = ui.gsQ || ''; closeModal(); ui.ledSavedId = ''; ui.ledger = Object.assign({}, ui.ledger, { period: 'all', q, type: '', cat: '', sub: '', acc: '', tag: '', shop: '', from: '', to: '', min: '', max: '', limit: 40, sel: {} }); go('ledger'); };
 
 /* Export / import */
 function download(name, text, mime) { const b = new Blob([text], { type: mime || 'text/plain' }); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 400); }
