@@ -269,6 +269,8 @@ input[type=color]{padding:2px;height:40px;cursor:pointer}
 .lx-title{font-weight:800;font-size:15px;overflow-wrap:anywhere}
 .lx-sub{font-size:12.5px;color:var(--muted)}
 .lx-clip,.lx-cat>span:last-child,.lx-line .lx-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lx-acc{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere;margin-top:2px}
+.lx-acc b{color:var(--text);font-weight:700}
 .lx-chips{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 2px}
 .lx-chips span,.lx-n,.lx-idx{font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
 .lx-shop{background:rgba(16,185,129,.14);color:#059669}
@@ -3614,17 +3616,19 @@ const ledChips = t => {
   return h ? `<div class="lx-chips">${h}</div>` : '';
 };
 const ledBadges = t => (t.auto ? ' <span class="badge">auto</span>' : '') + (t.type === 'recon' ? ' <span class="badge v">reconcile</span>' : '') + (t.billId ? ' <span class="badge">recurring</span>' : '') + (t.receipt ? ' <i data-lucide="paperclip" style="width:12px;height:12px"></i>' : '') + (t.emi && t.emi.months > 1 ? ` <span class="badge v">EMI ${t.emi.months}m</span>` : '') + chanBadge(t) + (t.type === 'loanpay' && t.interest > 0 ? ` <span class="badge a">interest ${fmt(t.interest)}</span>` : '') + (t.type === 'expense' && iouByTx()[t.id] ? ` <span class="badge s">your share ${fmt(t.amount - iouByTx()[t.id])}</span>` : '');
+/* Account gets its own wrapping line so the full name is readable on phones */
+const ledAccLine = (t, when) => `<div class="lx-acc">${t.src || t.accId ? `<b>${esc(txPayLabel(t))}</b> · ` : ''}<span>${when}</span></div>`;
 function ledCard(t) {
   const when = fmtDate(t.date, { day: 'numeric', month: 'short' }), sel = ui.ledger.sel[t.id] ? ' sel' : '';
   if (ledIsSplit(t)) {
     const n = t.splits.length, list = ledSplitsShown(t), part = r2(sum(list, x => x.sp.amount)), partial = list.length < n;
-    return `<div class="lx-card lx-split${sel}" ${ledAct(t)}><div class="lx-head">${ledCheck(t)}<div class="lx-main"><div class="lx-title">${esc(t.title)} <span class="lx-n">${n}x split</span>${ledBadges(t)}</div><div class="lx-sub">${esc(txPayLabel(t))} · ${when}</div>${ledChips(t)}</div><div class="lx-amt">-${fmt(partial ? part : t.amount)}${partial ? `<small>of ${fmt(t.amount)}</small>` : ''}</div></div>
+    return `<div class="lx-card lx-split${sel}" ${ledAct(t)}><div class="lx-head">${ledCheck(t)}<div class="lx-main"><div class="lx-title">${esc(t.title)} <span class="lx-n">${n}x split</span>${ledBadges(t)}</div>${ledAccLine(t, when)}${ledChips(t)}</div><div class="lx-amt">-${fmt(partial ? part : t.amount)}${partial ? `<small>of ${fmt(t.amount)}</small>` : ''}</div></div>
     <div class="lx-lines">${list.map(({ sp, i }) => { const c = catOf(sp.catId), note = sp.note || (i === 0 ? t.notes : ''); return `<div class="lx-line">${iconBox(c.icon, c.color, 'sm')}<div class="lx-main"><div class="lx-cat"><span class="lx-idx" style="background:${c.color}22;color:${c.color}">split ${i + 1}/${n}</span><span>${esc(catLabel(sp.catId, sp.subId))}</span></div>${note ? `<div class="lx-sub">${esc(note)}</div>` : ''}</div><b class="num neg">-${fmt(sp.amount)}</b></div>`; }).join('')}</div></div>`;
   }
   const m = txMeta(t), isCat = ['income', 'expense', 'refund', 'autocharge', 'cardcharge'].includes(t.type) && !t.toAcc;
   const note = t.notes || (t.type === 'loanpay' ? loanNote(t) : '');
-  const meta = [isCat ? txCatText(t) : m.label, t.src || t.accId ? txPayLabel(t) : '', when].filter(Boolean).join(' · ');
-  return `<div class="lx-card lx-one${sel}" ${ledAct(t)}>${ledCheck(t)}${iconBox(m.icon, m.color)}<div class="lx-main"><div class="lx-title">${esc(t.title)}${ledBadges(t)}</div><div class="lx-sub lx-clip">${esc(meta)}</div>${ledChips(t)}${note ? `<div class="lx-sub lx-clip">${esc(note)}</div>` : ''}</div><div class="lx-amt">${txAmountHTML(t)}</div></div>`;
+  const meta = isCat ? txCatText(t) : m.label;
+  return `<div class="lx-card lx-one${sel}" ${ledAct(t)}>${ledCheck(t)}${iconBox(m.icon, m.color)}<div class="lx-main"><div class="lx-title">${esc(t.title)}${ledBadges(t)}</div><div class="lx-sub">${esc(meta)}</div>${ledAccLine(t, when)}${ledChips(t)}${note ? `<div class="lx-sub lx-clip">${esc(note)}</div>` : ''}</div><div class="lx-amt">${txAmountHTML(t)}</div></div>`;
 }
 /* Same counting rules as the page header "In / Out" */
 function ledTotals(rows) {
