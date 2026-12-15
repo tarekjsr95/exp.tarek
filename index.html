@@ -3412,6 +3412,7 @@ function shopDue(id, asOf) {
     if ((t.type === 'expense' || t.type === 'refund') && t.src && t.src.k === 'due' && t.src.id === id) b += t.type === 'refund' ? -t.amount : t.amount;
     else if (t.type === 'duepay' && t.shopId === id) p += t.amount;
   });
+  const sh0 = shopById(id); if (sh0 && sh0.opening > 0 && (!sh0.openDate || sh0.openDate <= asOf)) b += sh0.opening; /* old baki: not an expense */
   return { bought: r2(b), paid: r2(p), due: r2(b - p) };
 }
 const shopOn = s => s.active !== false;
@@ -3440,12 +3441,12 @@ A.addShop = () => shopForm();
 A.editShop = el => shopForm(shopById(el.dataset.id));
 function shopForm(s) {
   s = s || { name: '', remind: '' };
-  openModal(s.id ? 'Edit shop' : 'Add shop', `<form data-submit="saveShop"><input type="hidden" name="id" value="${s.id || ''}"><div class="frm">${fld('Shop name', inp('name', s.name, 'required autofocus placeholder="e.g. Rahim Store"'), 'full')}${fld('Pay by (optional reminder)', `<input class="inp" type="date" name="remind" value="${s.remind || ''}">`, 'full')}</div><div class="tiny muted" style="margin-top:8px">To buy on due, choose "Pay later" in the Paid-with list when adding an expense.</div><div class="mf"><button type="button" class="btn" data-act="closeModal">Cancel</button><button class="btn btn-primary">Save</button></div></form>`);
+  openModal(s.id ? 'Edit shop' : 'Add shop', `<form data-submit="saveShop"><input type="hidden" name="id" value="${s.id || ''}"><div class="frm">${fld('Shop name', inp('name', s.name, 'required autofocus placeholder="e.g. Rahim Store"'), 'full')}${fld('Pay by (optional reminder)', `<input class="inp" type="date" name="remind" value="${s.remind || ''}">`, 'full')}${fld('Old due / baki (not counted as expense)', amtInp('opening', s.opening || 0), 'full')}${fld('Old due date (optional)', `<input class="inp" type="date" name="openDate" value="${s.openDate || ''}" max="${todayISO()}">`, 'full')}</div><div class="tiny muted" style="margin-top:8px">Use this for money you already owe this shop from before. It adds to the shop's due only; no expense, budget or account balance changes.</div><div class="tiny muted" style="margin-top:8px">To buy on due, choose "Pay later" in the Paid-with list when adding an expense.</div><div class="mf"><button type="button" class="btn" data-act="closeModal">Cancel</button><button class="btn btn-primary">Save</button></div></form>`);
 }
 SUBMIT.saveShop = f => {
   const d = readForm(f), nm = (d.name || '').trim(); if (!nm) return toast('Enter the shop name', 'err');
   if (dueShops().some(x => x.id !== d.id && x.name.toLowerCase() === nm.toLowerCase())) return toast('A shop with this name already exists', 'err');
-  const err = tryApply(() => { if (d.id) { const s = shopById(d.id); s.name = nm; s.remind = d.remind || ''; } else dueShops().push({ id: uid('sh_'), name: nm, remind: d.remind || '' }); });
+  const err = tryApply(() => { const op = d.opening > 0 ? d.opening : 0, od = d.openDate || ''; if (d.id) { const s = shopById(d.id); s.name = nm; s.remind = d.remind || ''; s.opening = op; s.openDate = od; } else dueShops().push({ id: uid('sh_'), name: nm, remind: d.remind || '', opening: op, openDate: od }); });
   if (!notify(err)) return; closeModal(); toast('Shop saved', 'ok'); render(true);
 };
 A.delShop = el => {
@@ -3470,7 +3471,7 @@ SUBMIT.saveShopPay = f => {
 A.shopHist = el => {
   const s = shopById(el.dataset.id), f = shopDue(s.id);
   const rows = S.tx.filter(t => ((t.type === 'expense' || t.type === 'refund') && t.src && t.src.k === 'due' && t.src.id === s.id) || (t.type === 'duepay' && t.shopId === s.id)).sort((a, b) => (b.date + (b.created || 0)).localeCompare(a.date + (a.created || 0)));
-  openModal('History · ' + s.name, `<div class="row sb" style="margin-bottom:10px"><span class="muted">Due now</span><b class="num" style="font-size:18px">${fmt(Math.max(0, f.due))}</b></div>${rows.length ? rows.map(t => { const pay = t.type === 'duepay', neg = t.type === 'refund' || pay; return `<div class="row sb" style="padding:9px 0;border-bottom:1px dashed var(--border);cursor:pointer" data-act="viewTx" data-id="${t.id}"><span><b>${esc(t.title)}</b><div class="tiny muted">${fmtDate(t.date)} · ${pay ? 'Payment' : t.type === 'refund' ? 'Refund' : 'Purchase'}</div></span><b class="num ${neg ? 'pos' : 'neg'}">${neg ? '−' : '+'}${fmt(t.amount)}</b></div>`; }).join('') : emptyBox('No purchases yet', 'store')}`);
+  openModal('History · ' + s.name, `<div class="row sb" style="margin-bottom:10px"><span class="muted">Due now</span><b class="num" style="font-size:18px">${fmt(Math.max(0, f.due))}</b></div>${(s.opening > 0 ? `<div class="row sb" style="padding:9px 0;border-bottom:1px dashed var(--border)"><span><b>Old due (baki)</b><div class="tiny muted">${s.openDate ? fmtDate(s.openDate) + ' \u00b7 ' : ''}Opening balance</div></span><b class="num neg">+${fmt(s.opening)}</b></div>` : '')}${rows.length || s.opening > 0 ? rows.map(t => { const pay = t.type === 'duepay', neg = t.type === 'refund' || pay; return `<div class="row sb" style="padding:9px 0;border-bottom:1px dashed var(--border);cursor:pointer" data-act="viewTx" data-id="${t.id}"><span><b>${esc(t.title)}</b><div class="tiny muted">${fmtDate(t.date)} · ${pay ? 'Payment' : t.type === 'refund' ? 'Refund' : 'Purchase'}</div></span><b class="num ${neg ? 'pos' : 'neg'}">${neg ? '−' : '+'}${fmt(t.amount)}</b></div>`; }).join('') : emptyBox('No purchases yet', 'store')}`);
 };
 function shopAlerts() {
   const t = todayISO(), out = [];
