@@ -14,13 +14,11 @@
 <title>Tarek — Personal Finance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
 <!-- Apply saved theme before paint (prevents flash) -->
 <script>(function(){try{var t=localStorage.getItem('pfm_theme')||'system';var d=t==='dark'||(t==='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);var k=localStorage.getItem('pfm_skin');['glass','clean','fresh','smooth'].forEach(function(n){document.documentElement.classList.toggle('skin-'+n,k===n)});}catch(e){}})();</script>
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<script>if(window.tailwind){tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Plus Jakarta Sans','Inter','system-ui','sans-serif']},colors:{brand:{DEFAULT:'#4F46E5'}}}}}}</script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script defer src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
 <style>
 :root{--bg:#F4F5FA;--surface:#FFFFFF;--surface2:#F1F3F9;--text:#0F172A;--muted:#64748B;--border:#E4E7F0;--primary:#4F46E5;--primary-soft:rgba(79,70,229,.10);--emerald:#10B981;--rose:#F43F5E;--violet:#8B5CF6;--amber:#F59E0B;--sky:#0EA5E9;--glass:rgba(255,255,255,.74);--shadow:0 1px 2px rgba(16,24,40,.04),0 10px 30px -12px rgba(16,24,40,.14);--shadow-lg:0 24px 60px -20px rgba(16,24,40,.35);--grid:rgba(100,116,139,.14)}
 .dark{--bg:#0A0F1E;--surface:#111933;--surface2:#18223F;--text:#E8ECF7;--muted:#8F9BBA;--border:#243055;--primary:#6366F1;--primary-soft:rgba(99,102,241,.16);--glass:rgba(17,25,51,.72);--shadow:0 1px 2px rgba(0,0,0,.4),0 12px 34px -14px rgba(0,0,0,.7);--shadow-lg:0 24px 60px -20px rgba(0,0,0,.8);--grid:rgba(143,155,186,.14)}
